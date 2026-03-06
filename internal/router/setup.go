@@ -43,7 +43,7 @@ func initSentinel() {
 
 // jwtAuth JWT 认证中间件
 // 从 Authorization Header 提取并验证 Token
-func jwtAuth(ctx httpserver.Context) error {
+func JwtAuth(ctx httpserver.Context) error {
 	// 获取 gin.Context（使用新的 Gin() 方法）
 	ginCtx := ctx.Gin().(*gin.Context)
 
@@ -200,11 +200,11 @@ func SetupRouter(r httpserver.RouteRegister, productRepo *repository.ProductRepo
 
 	// ============ 创建中间件实例 ============
 	// 限流中间件：每秒最多100个请求
-	rateLimitMW := NewRateLimitMiddleware("api-products", 100)
+	RateLimitMW := NewRateLimitMiddleware("api-products", 100)
 
 	// 用户黑名单中间件：从Token解析用户ID并检查Redis黑名单
-	blacklistMW := NewBlacklistMiddleware(
-		"your-secret-key", // JWT密钥（需与登录时的密钥一致）
+	BlacklistMW := NewBlacklistMiddleware(
+		"your-secret-key",                 // JWT密钥（需与登录时的密钥一致）
 		"该用户被加入黑名单，请联系管理员", // 自定义错误消息
 	)
 
@@ -244,9 +244,9 @@ func SetupRouter(r httpserver.RouteRegister, productRepo *repository.ProductRepo
 		// 1. rateLimitMW: 限流保护
 		// 2. blacklistMW: 检查用户是否在Redis黑名单中
 		// 3. jwtAuth: JWT身份验证
-		apiGroup.POST("/products", productHandler.CreateProduct, rateLimitMW, blacklistMW, jwtAuth)
-		apiGroup.PUT("/products/:id", productHandler.UpdateProduct, rateLimitMW, blacklistMW, jwtAuth)
-		apiGroup.DELETE("/products/:id", productHandler.DeleteProduct, rateLimitMW, blacklistMW, jwtAuth)
+		apiGroup.POST("/products", productHandler.CreateProduct, RateLimitMW, BlacklistMW, JwtAuth)
+		apiGroup.PUT("/products/:id", productHandler.UpdateProduct, RateLimitMW, BlacklistMW, JwtAuth)
+		apiGroup.DELETE("/products/:id", productHandler.DeleteProduct, RateLimitMW, BlacklistMW, JwtAuth)
 
 		// ============ 文件存储接口 - 使用统一接口 ============
 		// 切换配置后（minio/oss/rustfs），代码无需任何修改
@@ -262,9 +262,9 @@ func SetupRouter(r httpserver.RouteRegister, productRepo *repository.ProductRepo
 			storageGroup.GET("/buckets", storageHandler.ListBuckets)     // 列出存储桶
 
 			// 需要认证的接口
-			storageGroup.POST("/upload", storageHandler.UploadFile, rateLimitMW, jwtAuth)   // 上传文件
-			storageGroup.DELETE("/delete", storageHandler.DeleteFile, rateLimitMW, jwtAuth) // 删除文件
-			storageGroup.POST("/copy", storageHandler.CopyFile, rateLimitMW, jwtAuth)       // 复制文件
+			storageGroup.POST("/upload", storageHandler.UploadFile, RateLimitMW, JwtAuth)   // 上传文件
+			storageGroup.DELETE("/delete", storageHandler.DeleteFile, RateLimitMW, JwtAuth) // 删除文件
+			storageGroup.POST("/copy", storageHandler.CopyFile, RateLimitMW, JwtAuth)       // 复制文件
 			storageGroup.GET("/file/info", storageHandler.GetFileInfo)                      // 获取文件信息
 		}
 	}
